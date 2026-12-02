@@ -15,7 +15,7 @@ case "$UBUNTU_VERSION" in
   22.04 | 24.04 | 26.04)
     ;;
   *)
-    gha_error "Ubuntu $UBUNTU_VERSION is not supported. Supported runners: ubuntu-22.04, ubuntu-24.04, ubuntu-26.04. See https://github.com/palmsoftware/quick-ocp#supported-runners"
+    gha_error "Ubuntu $UBUNTU_VERSION is not supported. Supported runners: ubuntu-22.04, ubuntu-24.04, ubuntu-26.04. See https://github.com/palmsoftware/quick-ocp/blob/main/docs/runners.md"
     exit 1
     ;;
 esac
@@ -24,7 +24,7 @@ if [ "$UBUNTU_VERSION" = "26.04" ] && [ "$DESIRED_OCP_VERSION" != "latest" ]; th
   if [[ "$DESIRED_OCP_VERSION" =~ ^4\.([0-9]+)$ ]]; then
     MINOR="${BASH_REMATCH[1]}"
     if [ "$MINOR" -lt 22 ]; then
-      gha_error "OpenShift $DESIRED_OCP_VERSION is not supported on ubuntu-26.04. Use OCP 4.22 or later, or 'latest'. Older OCP versions fail SSH during CRC start on this runner."
+      gha_error "OpenShift $DESIRED_OCP_VERSION is not supported on ubuntu-26.04. Use OCP 4.22 or later, or 'latest'; to test older OCP versions, pin the job to ubuntu-24.04. Older OCP versions fail SSH during CRC start on this runner."
       exit 1
     fi
   fi
