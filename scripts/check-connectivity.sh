@@ -13,10 +13,14 @@ CONNECTIVITY_OK=true
 FAILED_SERVICES=()
 
 # probe <url> <timeout>: HEAD request, following redirects. On failure, sets
-# PROBE_ERROR to the HTTP status or curl error so the log says why.
+# PROBE_ERROR to the HTTP status or curl error so the log says why, and
+# PROBE_TRANSIENT to true when the failure looks like a rate limit, a server
+# error or a connection problem rather than a permanent rejection.
 PROBE_ERROR=""
+PROBE_TRANSIENT=false
 probe() {
   local url="$1" timeout="$2" http_code rc=0
+  PROBE_TRANSIENT=false
   http_code=$(curl -sS -L -I -o /dev/null -w '%{http_code}' \
     --connect-timeout "$timeout" --max-time "$timeout" "$url" 2>"$PROBE_ERR_FILE") || rc=$?
   if [ "$rc" -eq 0 ] && [[ "$http_code" =~ ^[23] ]]; then
@@ -24,8 +28,15 @@ probe() {
   fi
   if [ "$rc" -ne 0 ]; then
     PROBE_ERROR="curl exit $rc: $(tr '\n' ' ' <"$PROBE_ERR_FILE" | sed 's/ *$//')"
+    # Connection, TLS and timeout failures are worth retrying.
+    PROBE_TRANSIENT=true
   else
     PROBE_ERROR="HTTP $http_code"
+    # The OpenShift mirror answers 403 when it rate-limits a client, so treat
+    # 403, 408, 429 and 5xx as transient. Other 4xx responses are permanent.
+    case "$http_code" in
+      403 | 408 | 429 | 5??) PROBE_TRANSIENT=true ;;
+    esac
   fi
   return 1
 }
@@ -44,6 +55,13 @@ check_with_retries() {
     fi
     echo ""
     echo "  attempt $attempt/$CONNECTIVITY_RETRIES failed ($PROBE_ERROR)"
+    # Without this annotation a recovered retry looks exactly like a hard
+    # failure in the run summary.
+    echo "::warning::$url returned $PROBE_ERROR (attempt $attempt/$CONNECTIVITY_RETRIES)"
+    if [ "$PROBE_TRANSIENT" != true ]; then
+      echo "  response is not transient; not retrying"
+      return 1
+    fi
     if [ "$attempt" -lt "$CONNECTIVITY_RETRIES" ]; then
       echo -n "  retrying in ${delay}s... "
       sleep "$delay"

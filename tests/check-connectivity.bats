@@ -84,7 +84,7 @@ teardown() {
   [ "$(cat "$TEST_ROOT/github.count")" -eq 1 ]
 }
 
-@test "treats a 4xx response as a failure" {
+@test "retries a 403 rate limit and annotates each attempt" {
   export MOCK_MIRROR="http:403"
   export CONNECTIVITY_RETRIES=2
 
@@ -92,6 +92,31 @@ teardown() {
 
   [ "$status" -eq 1 ]
   [[ "$output" == *"attempt 2/2 failed (HTTP 403)"* ]]
+  [[ "$output" == *"::warning::https://mirror.openshift.com/"*"returned HTTP 403 (attempt 1/2)"* ]]
+}
+
+@test "recovers when a 403 rate limit clears" {
+  export MOCK_MIRROR="http:403 ok"
+
+  run bash "$SCRIPT"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"attempt 1/5 failed (HTTP 403)"* ]]
+  [[ "$output" == *"::warning::"*"(attempt 1/5)"* ]]
+  [[ "$output" == *"All required services are accessible"* ]]
+}
+
+@test "does not retry a permanent 404" {
+  export MOCK_MIRROR="http:404"
+  export CONNECTIVITY_RETRIES=5
+
+  run bash "$SCRIPT"
+
+  [ "$status" -eq 1 ]
+  [ "$(cat "$TEST_ROOT/mirror.count")" -eq 1 ]
+  [[ "$output" == *"response is not transient; not retrying"* ]]
+  [[ "$output" == *"::error::Cannot reach OpenShift Mirror"*"): HTTP 404"* ]]
+  [ ! -f "$TEST_ROOT/sleeps" ]
 }
 
 @test "GitHub API failure is only a warning" {
