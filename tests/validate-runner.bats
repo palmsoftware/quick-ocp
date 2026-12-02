@@ -65,6 +65,14 @@ teardown() {
   [[ "$output" =~ "not supported on ubuntu-26.04" ]]
 }
 
+@test "names the ubuntu-24.04 pin as a remedy for Ubuntu 26.04" {
+  export MOCK_UBUNTU_VERSION=26.04
+  run bash "$SCRIPT" "4.20"
+  [ "$status" -eq 1 ]
+  [[ "$output" =~ "Use OCP 4.22 or later, or 'latest'" ]]
+  [[ "$output" =~ "pin the job to ubuntu-24.04" ]]
+}
+
 @test "rejects Ubuntu 26.04 with OCP 4.21" {
   export MOCK_UBUNTU_VERSION=26.04
   run bash "$SCRIPT" "4.21"
