@@ -68,11 +68,11 @@ teardown() {
 }
 
 @test "accepts OCP 5.0 and preserves its CRC override" {
-  run env CRC_VERSION_OVERRIDE="2.65.0" bash "$SCRIPT" "5.0" "$REPO_ROOT"
+  run env CRC_VERSION_OVERRIDE="2.66.0" bash "$SCRIPT" "5.0" "$REPO_ROOT"
   [ "$status" -eq 0 ]
   [[ ! "$output" =~ "::warning::" ]]
   grep -q "effective_version=5.0" "$GITHUB_OUTPUT"
-  grep -q "crc_version_override=2.65.0" "$GITHUB_OUTPUT"
+  grep -q "crc_version_override=2.66.0" "$GITHUB_OUTPUT"
 }
 
 @test "rejects a bare major version below 5" {

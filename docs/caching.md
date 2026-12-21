@@ -13,7 +13,7 @@ When the GitHub Actions bundle cache misses, the action pre-seeds the CRC bundle
 **How it works:**
 
 - Runs whenever `imageBundleCache` is `true` (the default). It self-skips — no network — when the GitHub Actions bundle cache already provided a valid bundle, and still runs after a cache "hit" that yielded only corrupt bundles.
-- Pulls `quay.io/bapalm/quick-ocp-cache:<ocp-minor>-<arch>` (for `desiredOCPVersion: latest`, the minor is derived from the z-version embedded in the resolved CRC binary — e.g. `latest` → 4.22.14 → the `4.22` image), extracts the bundle into `~/.crc/cache/`, and verifies it matches that exact z-version. `crc setup` then uses the pre-seeded bundle instead of downloading it.
+- Pulls `quay.io/bapalm/quick-ocp-cache:<ocp-minor>-<arch>` (for `desiredOCPVersion: latest`, the minor is derived from the z-version embedded in the resolved CRC binary — e.g. `latest` → 5.0.3 → the `5.0` image), extracts the bundle into `~/.crc/cache/`, and verifies it matches that exact z-version. `crc setup` then uses the pre-seeded bundle instead of downloading it.
 - The `bundle-preseed-result` output reports the outcome: `preseeded`, `skipped-existing`, `skipped-stale`, `skipped-unavailable`, or `failed`.
 
 **Failure is always non-fatal:** any pre-seed problem (missing image, stale content, extraction failure) logs a warning and falls back to the normal `crc setup` mirror download. A pre-seed bug cannot fail your job.

@@ -164,20 +164,20 @@ run_pull() {
 }
 
 @test "keys the Quay tag off an OCP 5.x z-version for latest (preseed mode)" {
-  make_bundle_tar "crc_libvirt_5.0.0_${ARCH}.crcbundle"
+  make_bundle_tar "crc_libvirt_5.0.3_${ARCH}.crcbundle"
 
-  run_pull preseed OCP_VERSION=latest EXPECTED_OCP_Z_VERSION=5.0.0
+  run_pull preseed OCP_VERSION=latest EXPECTED_OCP_Z_VERSION=5.0.3
 
   [ "$status" -eq 0 ]
   [ "$(cat "$TEST_ROOT/gh-output")" = "result=preseeded" ]
   grep -q "manifest inspect ${IMAGE_TAG_PREFIX}:5.0-${ARCH}" "$TEST_ROOT/docker-args"
-  [ -e "$TEST_ROOT/crc-cache/crc_libvirt_5.0.0_${ARCH}.crcbundle" ]
+  [ -e "$TEST_ROOT/crc-cache/crc_libvirt_5.0.3_${ARCH}.crcbundle" ]
 }
 
 @test "removes a stale bundle for an OCP 5.x z-version" {
   make_bundle_tar "crc_libvirt_5.0.0_${ARCH}.crcbundle"
 
-  run_pull preseed OCP_VERSION=5.0 EXPECTED_OCP_Z_VERSION=5.0.1
+  run_pull preseed OCP_VERSION=5.0 EXPECTED_OCP_Z_VERSION=5.0.3
 
   [ "$status" -eq 0 ]
   [ "$(cat "$TEST_ROOT/gh-output")" = "result=skipped-stale" ]
