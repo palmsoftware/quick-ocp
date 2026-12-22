@@ -37,7 +37,7 @@ When either operator input is enabled, Quick OCP applies that operator's `instal
 | Output | Description |
 |--------|-------------|
 | `ocp-version` | The deployed OpenShift version (e.g., `4.20.0`) |
-| `crc-version` | The CRC version used (e.g., `2.54.0`) |
+| `crc-version` | The CRC version used (e.g., `2.66.0`) |
 | `api-url` | The OpenShift API server URL (`https://api.crc.testing:6443`) |
 | `console-url` | The OpenShift web console URL |
 | `kubeadmin-password` | The kubeadmin password for cluster authentication (masked in logs) |
