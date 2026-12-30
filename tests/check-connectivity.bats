@@ -130,3 +130,14 @@ teardown() {
   [[ "$output" == *"::warning::GitHub API is unreachable (curl exit 28"* ]]
   [[ "$output" == *"All required services are accessible"* ]]
 }
+
+@test "mirror failure is only a warning when the image cache can stand in" {
+  export MOCK_MIRROR="http:403"
+  export CONNECTIVITY_RETRIES=2
+  export IMAGE_CACHE_FALLBACK=true
+
+  run bash "$SCRIPT"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"::warning::OpenShift Mirror is unreachable (HTTP 403); continuing"* ]]
+}

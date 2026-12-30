@@ -242,3 +242,53 @@ jobs:
           curl -fsSk --retry 30 --retry-delay 10 --retry-all-errors -o /dev/null \
             https://oauth-openshift.apps-crc.testing/healthz
           test -n "$(sudo ss -Hltn 'src = 127.0.0.2:443')"
+
+  # The OpenShift mirror answers 403 to some runner IPs for a whole job. That
+  # cannot be provoked from outside, so a fake mirror on the runner stands in,
+  # and the deployment has to complete from the Quay image cache alone.
+  test-mirror-403-fallback:
+    timeout-minutes: 60
+    if: >-
+      (!inputs.skip-dependabot || github.actor != 'dependabot[bot]') &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    env:
+      SHELL: /bin/bash
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The log goes in the runner temp directory because the action's disk
+      # cleanup empties /tmp.
+      - name: Make the OpenShift mirror answer 403
+        run: |
+          echo "MIRROR_LOG=$RUNNER_TEMP/fake-openshift-mirror.log" >>"$GITHUB_ENV"
+          MIRROR_LOG="$RUNNER_TEMP/fake-openshift-mirror.log" ./tests/ci/block-openshift-mirror.sh
+
+      - name: Deploy OCP while the mirror rejects the runner
+        id: deploy
+        uses: ./
+        with:
+          ocpPullSecret: ${{ secrets.OCP_PULL_SECRET }}
+          bundleCache: false
+          desiredOCPVersion: '4.21'
+        env:
+          OCP_PULL_SECRET: ${{ secrets.OCP_PULL_SECRET }}
+
+      - name: Verify every mirror download fell back
+        env:
+          PRESEED_RESULT: ${{ steps.deploy.outputs.bundle-preseed-result }}
+        run: |
+          echo "=== Requests the fake mirror rejected ==="
+          cat "$MIRROR_LOG"
+          # Connectivity check, CRC binary and oc tools must each have been refused.
+          grep -q '"HEAD /pub/openshift-v4/clients/ocp/stable/release.txt' "$MIRROR_LOG"
+          grep -q '"GET /pub/openshift-v4/clients/crc/.*/crc-linux-amd64.tar.xz' "$MIRROR_LOG"
+          grep -q '"GET /pub/openshift-v4/x86_64/clients/ocp/stable/release.txt' "$MIRROR_LOG"
+          test "$PRESEED_RESULT" = preseeded
+          # kubectl is only a link to oc when the bundled client was used.
+          test "$(readlink /usr/local/bin/kubectl)" = oc
+          crc version
+          oc version --client
+          kubectl get nodes

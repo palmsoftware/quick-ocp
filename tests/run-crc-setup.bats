@@ -24,11 +24,21 @@ EOF
   cat >"$TEST_ROOT/bin/crc" <<'EOF'
 #!/usr/bin/env bash
 case "${1:-}" in
+  config)
+    echo "$*" >>"$TEST_ROOT/config-calls"
+    exit 0
+    ;;
   setup)
     [[ "${2:-}" == --check-only ]] && exit 1
     setup_count=$(cat "$TEST_CRC_SETUP_COUNT")
     setup_count=$((setup_count + 1))
     printf '%s\n' "$setup_count" >"$TEST_CRC_SETUP_COUNT"
+    # TEST_CRC_SETUP_NO_MIRROR=1: fail as crc does when the mirror rejects the
+    # hash lookup, until a local bundle has been configured.
+    if [[ -n "${TEST_CRC_SETUP_NO_MIRROR:-}" && ! -f "$TEST_ROOT/config-calls" ]]; then
+      echo 'level=error msg="unable to get verified hash for default bundle: server returned 403 Forbidden"'
+      exit 1
+    fi
     # TEST_CRC_SETUP_HANG=1: simulate a stalled mirror download — write a
     # partial bundle, then block without further progress until killed.
     if [[ -n "${TEST_CRC_SETUP_HANG:-}" ]]; then
@@ -271,4 +281,22 @@ teardown() {
 
   [ "$status" -eq 0 ]
   [[ "$output" != *"cluster operators were stable"* ]]
+}
+
+@test "points crc at the cached bundle when the mirror rejects the hash lookup" {
+  secret_file="$TEST_ROOT/pull-secret.json"
+  printf '{"auths":{"example.com":{"auth":"secret"}}}' >"$secret_file"
+  export PULL_SECRET_FILE="$secret_file"
+  export USER="$(id -un)"
+  export TEST_CRC_SETUP_NO_MIRROR=1
+  mkdir -p "$TEST_ROOT/home/.crc/cache"
+  printf 'bundle' >"$TEST_ROOT/home/.crc/cache/crc_libvirt_4.20.5_amd64.crcbundle"
+
+  run env HOME="$TEST_ROOT/home" bash "$SCRIPT"
+
+  [ "$status" -eq 0 ]
+  [ "$(cat "$TEST_CRC_SETUP_COUNT")" -eq 2 ]
+  link="$TEST_ROOT/home/.crc/local-bundle/crc_libvirt_4.20.5_amd64.crcbundle"
+  [ -L "$link" ]
+  [ "$(cat "$TEST_ROOT/config-calls")" = "config set bundle $link" ]
 }

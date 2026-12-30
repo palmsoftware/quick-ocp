@@ -25,7 +25,7 @@ inputs:
     required: false
     default: 'false'
   imageBundleCache:
-    description: 'Pre-seed the CRC bundle from the Quay image cache before setup, avoiding the OpenShift mirror on bundle-cache misses'
+    description: 'Pre-seed the CRC bundle from the Quay image cache before setup, and fetch the CRC binary from it when the OpenShift mirror fails'
     required: false
     default: 'true'
   waitForOperatorsReady:
@@ -174,6 +174,8 @@ runs:
     - name: Check connectivity to required services
       if: ${{ inputs.disableConnectivityCheck != 'true' }}
       shell: bash
+      env:
+        IMAGE_CACHE_FALLBACK: ${{ inputs.imageBundleCache }}
       run: ${{ github.action_path }}/scripts/check-connectivity.sh
 
     - name: Set CRC version variable
@@ -190,6 +192,9 @@ runs:
 
     - name: Download and Install OpenShift Local Binary
       shell: bash
+      env:
+        IMAGE_CACHE_FALLBACK: ${{ inputs.imageBundleCache }}
+        OCP_VERSION: ${{ steps.resolve_ocp_version.outputs.effective_version }}
       run: |
         echo "::group::Download and Install CRC"
         ${{ github.action_path }}/scripts/download-install-crc.sh "${{ steps.set_crc_version.outputs.crc_version }}"

@@ -147,3 +147,12 @@ teardown() {
   [ -f "$TEST_INSTALL_DIR/crc" ]
   [ -s "$INSTALL_SOURCE_FILE" ]
 }
+
+@test "does not use the image cache unless the fallback is enabled" {
+  export CHECKSUM_MODE=unavailable
+
+  run bash "$SCRIPT" 2.54.0
+
+  [ "$status" -eq 1 ]
+  [[ "$output" != *"image cache"* ]]
+}

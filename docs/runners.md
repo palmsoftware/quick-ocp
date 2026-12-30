@@ -21,6 +21,8 @@ This action requires network access to the **OpenShift Mirror** (`https://mirror
 
 The action includes an automatic connectivity check that runs at the beginning of each workflow. It verifies reachability of the OpenShift Mirror (required) and the GitHub API (optional, non-fatal). Each check retries 5 times with exponential backoff (5s, 10s, 20s, 40s) to ride out brief outages. A `403`, `408`, `429` or `5xx` response, or a connection error, is treated as transient and retried; other `4xx` responses fail immediately. Retried attempts appear as `::warning::` annotations so a recovered retry is visible in the run summary. If the OpenShift Mirror is still unreachable, the action fails with the HTTP status or curl error from the last attempt.
 
+With `imageBundleCache: true` (the default) an unreachable mirror is only a warning, because the [image cache](./caching.md) can supply the CRC binary and bundle.
+
 You can disable this check by setting `disableConnectivityCheck: true` in your workflow:
 
 ```yaml

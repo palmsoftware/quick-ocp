@@ -2,6 +2,7 @@
 set -e
 
 CRC_VERSION="$1"
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 
 CRC_TMPDIR=$(mktemp -d)
 trap 'rm -rf "$CRC_TMPDIR"' EXIT
@@ -79,7 +80,11 @@ done
 
 if [ "$DOWNLOAD_SUCCESS" = false ]; then
   echo "Failed to download CRC after $MAX_RETRIES attempts"
-  exit 1
+  if [ "${IMAGE_CACHE_FALLBACK:-false}" != "true" ]; then
+    exit 1
+  fi
+  echo "::warning::Could not download CRC from the OpenShift mirror, falling back to the Quay image cache"
+  "$SCRIPT_DIR/fetch-crc-binary-from-image-cache.sh" "$CRC_VERSION" "$CRC_TMPDIR/crc.tar.xz"
 fi
 
 tar -xf "$CRC_TMPDIR/crc.tar.xz" -C "$CRC_TMPDIR"
