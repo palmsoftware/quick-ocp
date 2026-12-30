@@ -214,13 +214,16 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       SHELL: /bin/bash
-      MIRROR_LOG: /tmp/fake-openshift-mirror.log
     steps:
       - name: Checkout the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # The log goes in the runner temp directory because the action's disk
+      # cleanup empties /tmp.
       - name: Make the OpenShift mirror answer 403
-        run: ./tests/ci/block-openshift-mirror.sh
+        run: |
+          echo "MIRROR_LOG=$RUNNER_TEMP/fake-openshift-mirror.log" >>"$GITHUB_ENV"
+          MIRROR_LOG="$RUNNER_TEMP/fake-openshift-mirror.log" ./tests/ci/block-openshift-mirror.sh
 
       - name: Deploy OCP while the mirror rejects the runner
         id: deploy
