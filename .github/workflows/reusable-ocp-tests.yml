@@ -236,8 +236,9 @@ jobs:
         env:
           OCP_PULL_SECRET: ${{ secrets.OCP_PULL_SECRET }}
 
+      # The OAuth route, because the action scales the console down.
       - name: Verify routes answer on 443 and the other listener survived
         run: |
           curl -fsSk --retry 30 --retry-delay 10 --retry-all-errors -o /dev/null \
-            https://console-openshift-console.apps-crc.testing
+            https://oauth-openshift.apps-crc.testing/healthz
           test -n "$(sudo ss -Hltn 'src = 127.0.0.2:443')"
