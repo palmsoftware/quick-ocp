@@ -75,6 +75,12 @@ Either way, the final failure prints the last attempt's log, cache contents, dis
 - If you don't need all operators ready for your tests, set `waitForOperatorsReady: false` (the default) and check only the operators you need.
 - Non-essential operators are automatically scaled down to save resources. Only core operators remain active.
 
+## Port 443 Already in Use
+
+**Symptom:** `crc start` fails with `failed to expose port :443 ... bind: address already in use`.
+
+**Cause:** Another process on the runner holds port 443, on some runner images a proxy on `127.0.0.2`. The action detects this, publishes the cluster ingress on port 9443 and redirects `127.0.0.1:443` to it, so console and route URLs are unchanged. Clients that reach the runner's other addresses must use port 9443.
+
 ## Connectivity Failures
 
 **Symptom:** The job fails at the `Check connectivity to required services` step.
