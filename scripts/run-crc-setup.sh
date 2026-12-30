@@ -75,6 +75,22 @@ run_setup_with_watchdog() {
   wait "$pid" || setup_exit_code=$?
 }
 
+# For a bundle at its default path, crc setup first fetches a signed hash from
+# the OpenShift mirror, even when the file is already there. It takes any other
+# local path as given, so point it at a link to the cached bundle. Returns
+# nonzero when no bundle is cached.
+use_cached_bundle_offline() {
+  local bundle link_dir="$HOME/.crc/local-bundle"
+  for bundle in "$CRC_CACHE_DIR"/*.crcbundle; do
+    [ -e "$bundle" ] || continue
+    mkdir -p "$link_dir"
+    ln -sf "$bundle" "$link_dir/"
+    sudo -su "$USER" crc config set bundle "$link_dir/$(basename "$bundle")"
+    return
+  done
+  return 1
+}
+
 dump_setup_diagnostics() {
   local log="$1"
   echo ""
@@ -123,6 +139,13 @@ while [ $setup_attempt -le $setup_max_attempts ]; do
     echo "ERROR: CRC setup stalled on attempt $setup_attempt of $setup_max_attempts — not retrying the mirror; deferring to the image cache fallback"
     dump_setup_diagnostics "$setup_log"
     exit 1
+  fi
+
+  if grep -q "unable to get verified hash for default bundle" "$setup_log" &&
+    [ $setup_attempt -lt $setup_max_attempts ] && use_cached_bundle_offline; then
+    echo "::warning::crc could not fetch the bundle hash from the OpenShift mirror, retrying with the cached bundle as a local file"
+    setup_attempt=$((setup_attempt + 1))
+    continue
   fi
 
   echo "WARNING: CRC setup failed with exit code $setup_exit_code (attempt $setup_attempt of $setup_max_attempts)"

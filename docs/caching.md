@@ -25,7 +25,7 @@ Limitations:
 - When the resolved version has no matching Quay image yet (e.g. `desiredOCPVersion: latest` moves to a brand-new minor before the cache repo builds its image), the pre-seed skips gracefully and the mirror download remains the path.
 - Image freshness depends on the `palmsoftware/quick-ocp-cache` repo's weekly rebuilds. This repository's CI verifies each pinned image's content against the CRC version pins on every PR and nightly, so a stale image surfaces at CI time rather than at runtime.
 
-**CRC binary fallback:** the mirror answers HTTP 403 to some runner IPs for the length of a job. When `imageBundleCache` is `true`, a failed CRC binary download falls back to the copy inside the cache image, and only that layer (~40 MB) is downloaded. `oc` and `kubectl` fall back to the `oc` bundled with CRC.
+**CRC binary fallback:** the mirror answers HTTP 403 to some runner IPs for the length of a job. When `imageBundleCache` is `true`, a failed CRC binary download falls back to the copy inside the cache image, and only that layer (~40 MB) is downloaded. `oc` and `kubectl` fall back to the `oc` bundled with CRC. `crc setup` also looks up a signed bundle hash on the mirror; when that fails and a bundle is cached, the action passes it to CRC as a local file, which skips that signature check.
 
 Set `imageBundleCache: false` to skip the pre-seed (e.g., for restricted-network runners without Quay access). This does not disable the fallback after a setup failure described above.
 
