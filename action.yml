@@ -326,6 +326,10 @@ runs:
     # no progress for CRC_SETUP_STALL_TIMEOUT (default 300s) and exits
     # non-zero without retrying the mirror, so a hung download fails fast
     # into the image cache fallback below instead of hitting the job timeout.
+    - name: Work around a host port 443 conflict
+      shell: bash
+      run: ${{ github.action_path }}/scripts/avoid-https-port-conflict.sh
+
     - name: Run setup
       id: crc-setup
       continue-on-error: true
