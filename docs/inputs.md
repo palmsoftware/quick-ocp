@@ -10,7 +10,7 @@ Full reference for the `palmsoftware/quick-ocp` action. The values here are kept
 | `desiredOCPVersion` | OpenShift version to deploy (`4.20` or later including `5.0`, or `latest`; `4.18` and `4.19` are deprecated aliases for `4.20`) | No | `latest` |
 | `crcVersion` | Specific CRC version to use (overrides version detection and pinning) | No | — |
 | `bundleCache` | Cache the CRC bundles for faster startup | No | `false` |
-| `imageBundleCache` | Pre-seed the CRC bundle from the Quay image cache before setup, avoiding the OpenShift mirror on bundle-cache misses | No | `true` |
+| `imageBundleCache` | Pre-seed the CRC bundle from the Quay image cache before setup, and fetch the CRC binary from it when the OpenShift mirror fails | No | `true` |
 | `crcMemory` | Memory allocation in MB for OpenShift Local | No | `10752` |
 | `crcCpu` | CPU allocation for OpenShift Local | No | `4` |
 | `crcDiskSize` | Disk size in GB for OpenShift Local | No | `31` |

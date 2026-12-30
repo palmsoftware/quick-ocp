@@ -62,9 +62,9 @@ Tested on `ubuntu-22.04`, `ubuntu-24.04`, and `ubuntu-26.04`.
 
 ## External Dependencies
 
-- **OpenShift Mirror** (`mirror.openshift.com`) — CRC binary and bundle downloads (required).
+- **OpenShift Mirror** (`mirror.openshift.com`) — CRC binary and bundle downloads (required only when `imageBundleCache: false`).
 - **GitHub API** — CRC version auto-detection (optional; non-fatal connectivity check).
-- **Quay** (`quay.io/bapalm/quick-ocp-cache`) — CRC bundle image cache for the pre-seed and post-failure fallback (optional; failures degrade to the mirror).
+- **Quay** (`quay.io/bapalm/quick-ocp-cache`) — CRC image cache for the bundle pre-seed, the post-failure bundle fallback, and the CRC binary when the mirror fails (optional; pre-seed failures degrade to the mirror).
 
 ## Usage
 
@@ -95,7 +95,7 @@ never fast-forwardable from a clone. A plain `git fetch --tags` therefore fails 
 2. **Memory floor**: `crcMemory` minimum is 10752 MB (CRC requirement); default matches this.
 3. **Cluster monitoring**: Auto-increases memory to 14336 MB; allow 60-minute job timeout.
 4. **Disk space**: CRC needs ~25 GB free; action runs quick-cleanup in aggressive mode before setup.
-5. **Connectivity check**: Validates OpenShift Mirror reachability; GitHub API check is non-fatal.
+5. **Connectivity check**: Probes the OpenShift Mirror and GitHub API. A mirror failure is fatal only when `imageBundleCache: false`; the mirror answers 403 to some runner IPs for a whole job, so the action falls back to the image cache (CRC binary and bundle) and the `oc` bundled with CRC. The `test-mirror-403-fallback` CI job covers this.
 6. **Stalled bundle download**: `run-crc-setup.sh` kills `crc setup` after 300s with no growth in `~/.crc/cache` (`CRC_SETUP_STALL_TIMEOUT`), removes the partial bundle, and fails without retrying the mirror so the Quay image cache fallback runs.
 7. **Missing kubeconfig contexts**: `crc start` can log `Cannot update kubeconfig` (OAuth route not ready) and still exit 0. `ensure-kubeconfig.sh` recreates `crc-admin`/`crc-developer` with OAuth logins (retried up to 600s, `ENSURE_KUBECONFIG_TIMEOUT`) before the node-ready wait.
 8. **Docs-only PRs**: `pre-main.yml` uses `paths-ignore: **.md`, so a PR that changes only Markdown runs no Test Changes jobs (CodeQL still runs). If a check from that workflow is ever made required in the `main` ruleset, switch to a job-level change filter so skipped runs still report.

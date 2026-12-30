@@ -13,7 +13,18 @@ echo "=== Installing OpenShift CLI tools ==="
 echo "Disk usage before tool installation:"
 df -h
 
-sudo "$ACTION_PATH/scripts/install-oc-tools.sh" --latest "$OCP_MINOR_VERSION"
+if ! sudo "$ACTION_PATH/scripts/install-oc-tools.sh" --latest "$OCP_MINOR_VERSION"; then
+  # install-oc-tools downloads from the OpenShift mirror. CRC ships its own oc,
+  # which acts as kubectl when invoked by that name.
+  CRC_OC="$HOME/.crc/bin/oc/oc"
+  if [ ! -x "$CRC_OC" ]; then
+    echo "::error::Could not install oc from the OpenShift mirror, and CRC has no bundled oc at $CRC_OC"
+    exit 1
+  fi
+  echo "::warning::Could not install oc from the OpenShift mirror, using the oc bundled with CRC"
+  sudo install -m 0755 "$CRC_OC" /usr/local/bin/oc
+  sudo ln -sf oc /usr/local/bin/kubectl
+fi
 
 echo "=== Cleaning up after tool installation ==="
 # Clean up any downloaded archives

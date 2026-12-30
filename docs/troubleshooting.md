@@ -87,6 +87,7 @@ The error line names the reason from the last attempt, for example `HTTP 503` (m
 
 - Retried attempts are annotated with `::warning::` — a warning followed by success means the mirror recovered during the backoff.
 - Check [Red Hat Status](https://status.redhat.com/) for ongoing incidents.
+- With `imageBundleCache: true` (the default), an unreachable mirror is a warning and the CRC binary and bundle come from the Quay image cache instead.
 - The GitHub API connectivity check is non-fatal — a warning is logged but the job continues.
 - If the mirror is consistently down, you can use `disableConnectivityCheck: true` to skip the check, but the download step will still fail if the mirror is actually unreachable.
 

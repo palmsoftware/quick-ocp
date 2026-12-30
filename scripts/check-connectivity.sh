@@ -100,8 +100,14 @@ check_optional_service() {
   echo "::warning::$service_name is unreachable ($PROBE_ERROR); continuing"
 }
 
-# Check OpenShift Mirror (primary dependency for CRC download)
-check_service "OpenShift Mirror" "https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/release.txt" 15
+# Check OpenShift Mirror (primary dependency for CRC download). When the
+# image cache can stand in for it, an unreachable mirror is not fatal.
+MIRROR_URL="https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/release.txt"
+if [ "${IMAGE_CACHE_FALLBACK:-false}" = "true" ]; then
+  check_optional_service "OpenShift Mirror" "$MIRROR_URL" 15
+else
+  check_service "OpenShift Mirror" "$MIRROR_URL" 15
+fi
 
 # Check GitHub API (used for CRC version detection — non-fatal since version
 # detection has its own fallback logic)
